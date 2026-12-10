@@ -22,7 +22,8 @@ export function PreviewBridge({ prefix, edit }: { prefix: string; edit: boolean 
       const href = link?.getAttribute("href");
       if (link && href && href.startsWith("/") && !href.startsWith(prefix)) {
         event.preventDefault();
-        window.location.href = prefix + href + (edit ? "?edit=1" : "");
+        // Keep the preview mode (?edit=1, ?draft=...) when following a link.
+        window.location.href = prefix + href + window.location.search;
       }
     }
     document.addEventListener("click", onClick, true);

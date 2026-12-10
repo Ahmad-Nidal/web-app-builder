@@ -19,6 +19,8 @@ export function projectDir(id: string) {
 }
 
 const historyDir = (id: string) => path.join(projectDir(id), "history");
+// Undone copies wait here so Redo can bring them back; a new change clears them.
+const redoDir = (id: string) => path.join(historyDir(id), "redo");
 
 export interface HistoryItem {
   seq: number;
@@ -136,6 +138,7 @@ export function applyChangeSet(id: string, change: { source: ChangeSet["source"]
   if (!result.ok) return result;
   writeJson(path.join(projectDir(id), "project.json"), result.doc);
   recordHistory(id, result.doc, change.source, change.summary);
+  fs.rmSync(redoDir(id), { recursive: true, force: true });
   return result;
 }
 
@@ -154,9 +157,44 @@ export function undo(id: string): ProjectDoc | null {
   const files = historyFiles(id);
   if (files.length < 2) return null;
   const previous = JSON.parse(fs.readFileSync(path.join(historyDir(id), files[files.length - 2]), "utf8"));
-  fs.rmSync(path.join(historyDir(id), files[files.length - 1]));
+  fs.mkdirSync(redoDir(id), { recursive: true });
+  fs.renameSync(path.join(historyDir(id), files[files.length - 1]), path.join(redoDir(id), files[files.length - 1]));
   writeJson(path.join(projectDir(id), "project.json"), previous.doc);
   return previous.doc;
+}
+
+function redoFiles(id: string) {
+  const dir = redoDir(id);
+  return fs.existsSync(dir) ? fs.readdirSync(dir).filter((f) => f.endsWith(".json")).sort() : [];
+}
+
+export function redoCount(id: string) {
+  return redoFiles(id).length;
+}
+
+/** Re-applies the most recently undone copy. Returns null when there is nothing to redo. */
+export function redo(id: string): ProjectDoc | null {
+  const files = redoFiles(id);
+  if (!files.length) return null;
+  const name = files[0]; // the oldest undone copy is the next one forward
+  fs.renameSync(path.join(redoDir(id), name), path.join(historyDir(id), name));
+  const next = JSON.parse(fs.readFileSync(path.join(historyDir(id), name), "utf8"));
+  writeJson(path.join(projectDir(id), "project.json"), next.doc);
+  return next.doc;
+}
+
+// Draft: a proposed version shown in the preview before the user applies it.
+// It never replaces project.json; applying still goes through applyChangeSet.
+const draftFile = (id: string) => path.join(projectDir(id), "draft.json");
+
+export function saveDraft(id: string, ops: OpInput[]) {
+  const result = applyOps(getProject(id), ops);
+  if (result.ok) writeJson(draftFile(id), result.doc);
+  return result;
+}
+
+export function getDraft(id: string): ProjectDoc | null {
+  return fs.existsSync(draftFile(id)) ? JSON.parse(fs.readFileSync(draftFile(id), "utf8")) : null;
 }
 
 export class NotFoundError extends Error {}

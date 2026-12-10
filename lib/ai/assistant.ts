@@ -10,7 +10,8 @@ import { applyOps, describeOp, opSchema, type OpInput } from "@/lib/core/ops";
 import { FIELD_TYPES, type ProjectDoc } from "@/lib/core/schema";
 import { SECTION_DEFS, type SettingDef } from "@/lib/sections/catalog";
 
-const MODEL = "claude-opus-5-5";
+// const MODEL = "claude-opus-5-5";
+const MODEL = "claude-sonnet-5-5"; // TODO get the model from the env var
 const OP_NAMES = opSchema.options.map((o) => o.shape.op.value) as [string, ...string[]];
 
 // Structured output: each operation's fields are sent as a JSON string because

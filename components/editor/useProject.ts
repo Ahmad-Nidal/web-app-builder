@@ -15,6 +15,8 @@ interface State {
   project: ProjectDoc;
   warnings: string[];
   history: HistoryItem[];
+  /** How many undone changes Redo can bring back. */
+  redo: number;
 }
 
 /** Loads a project and applies change sets through the API. */
@@ -26,6 +28,8 @@ export function useProject(id: string) {
   // Changes when the document is changed by something other than the open form
   // (AI or Undo). Forms use it as part of their key so they reload fresh values.
   const [syncKey, setSyncKey] = useState(0);
+  // Key of an AI proposal saved as a draft and shown in the preview, or null.
+  const [draft, setDraft] = useState<string | null>(null);
 
   useEffect(() => {
     fetch(`/api/projects/${id}`)
@@ -34,7 +38,7 @@ export function useProject(id: string) {
   }, [id]);
 
   const accept = useCallback((data: State) => {
-    setState({ project: data.project, warnings: data.warnings, history: data.history });
+    setState({ project: data.project, warnings: data.warnings, history: data.history, redo: data.redo ?? 0 });
     setVersion((v) => v + 1);
   }, []);
 
@@ -63,19 +67,24 @@ export function useProject(id: string) {
     [id, accept],
   );
 
-  const undo = useCallback(async () => {
-    const response = await fetch(`/api/projects/${id}/undo`, { method: "POST" });
-    const data = await response.json();
-    if (response.ok) {
-      setErrors([]);
-      accept(data);
-      setSyncKey((k) => k + 1);
-    } else setErrors(data.errors ?? ["Nothing to undo"]);
-  }, [id, accept]);
+  const step = useCallback(
+    async (kind: "undo" | "redo") => {
+      const response = await fetch(`/api/projects/${id}/${kind}`, { method: "POST" });
+      const data = await response.json();
+      if (response.ok) {
+        setErrors([]);
+        accept(data);
+        setSyncKey((k) => k + 1);
+      } else setErrors(data.errors ?? [`Nothing to ${kind}`]);
+    },
+    [id, accept],
+  );
+  const undo = useCallback(() => step("undo"), [step]);
+  const redo = useCallback(() => step("redo"), [step]);
 
   const refreshPreview = useCallback(() => setVersion((v) => v + 1), []);
 
-  return { state, errors, setErrors, version, syncKey, saving, apply, undo, refreshPreview };
+  return { state, errors, setErrors, version, syncKey, saving, apply, undo, redo, draft, setDraft, refreshPreview };
 }
 
 export type ProjectApi = ReturnType<typeof useProject>;

@@ -1,7 +1,7 @@
 // Applies a change set from the editor, the AI review screen or code import.
 import { z } from "zod";
 import { body, fail, json, route } from "@/lib/server/http";
-import { applyChangeSet, listHistory } from "@/lib/server/store";
+import { applyChangeSet, listHistory, redoCount } from "@/lib/server/store";
 
 const input = z.object({
   source: z.enum(["user", "ai", "import"]).default("user"),
@@ -15,5 +15,5 @@ export const POST = route(async (request: Request, ctx: RouteContext<"/api/proje
   if (!parsed.success) return fail(parsed.error.issues.map((i) => `${i.path.join(".")} ${i.message}`));
   const result = applyChangeSet(id, parsed.data as Parameters<typeof applyChangeSet>[1]);
   if (!result.ok) return fail(result.errors, 422);
-  return json({ project: result.doc, warnings: result.warnings, history: listHistory(id) });
+  return json({ project: result.doc, warnings: result.warnings, history: listHistory(id), redo: redoCount(id) });
 });

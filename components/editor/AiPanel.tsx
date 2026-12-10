@@ -43,11 +43,13 @@ function toHistory(turns: Turn[]) {
 }
 
 /** Side chat: stays open next to any editor tab and remembers the conversation. */
-export function AiPanel({ api, onClose }: { api: ProjectApi; onClose: () => void }) {
+export function AiPanel({ api, onClose, onShowPreview }: { api: ProjectApi; onClose: () => void; onShowPreview: () => void }) {
   const doc = api.state!.project;
   const [text, setText] = useState("");
   const [turns, setTurns] = useState<Turn[]>([]);
   const [busy, setBusy] = useState(false);
+  // Which proposal is shown in the preview as a draft (see api.draft).
+  const [previewing, setPreviewing] = useState<number | null>(null);
   const bottom = useRef<HTMLDivElement>(null);
   const input = useRef<HTMLTextAreaElement>(null);
 
@@ -59,11 +61,31 @@ export function AiPanel({ api, onClose }: { api: ProjectApi; onClose: () => void
     input.current?.focus();
   }, []);
 
+  function stopPreview() {
+    setPreviewing(null);
+    api.setDraft(null);
+  }
+
+  async function preview(index: number, proposal: Proposal) {
+    if (previewing === index && api.draft) return stopPreview();
+    const response = await fetch(`/api/projects/${doc.id}/draft`, {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ ops: proposal.ops }),
+    });
+    const data = await response.json();
+    if (!response.ok) return api.setErrors(data.errors ?? ["Could not preview this proposal"]);
+    setPreviewing(index);
+    api.setDraft(data.key);
+    onShowPreview();
+  }
+
   const update = (index: number, patch: Partial<Turn>) => setTurns((all) => all.map((t, i) => (i === index ? { ...t, ...patch } : t)));
 
   async function send(request: string) {
     request = request.trim();
     if (!request || busy) return;
+    stopPreview();
     // A proposal left open counts as not applied once the user moves on.
     const earlier = turns.map((t) => (t.proposal?.ops.length && !t.outcome ? { ...t, outcome: "skipped" as const } : t));
     const index = earlier.length;
@@ -88,6 +110,7 @@ export function AiPanel({ api, onClose }: { api: ProjectApi; onClose: () => void
   }
 
   async function applyProposal(index: number, proposal: Proposal) {
+    stopPreview();
     const ok = await api.apply(`AI: ${proposal.summary}`, proposal.ops, "ai");
     if (ok) update(index, { outcome: "applied" });
   }
@@ -98,7 +121,7 @@ export function AiPanel({ api, onClose }: { api: ProjectApi; onClose: () => void
         action={
           <div className="flex gap-1">
             {turns.length > 0 && (
-              <button onClick={() => setTurns([])} className={buttonClass} disabled={busy}>
+              <button onClick={() => (stopPreview(), setTurns([]))} className={buttonClass} disabled={busy}>
                 New chat
               </button>
             )}
@@ -160,7 +183,16 @@ export function AiPanel({ api, onClose }: { api: ProjectApi; onClose: () => void
                         <button className={primaryButtonClass} onClick={() => applyProposal(i, turn.proposal!)} disabled={api.saving}>
                           Apply
                         </button>
-                        <button className={buttonClass} onClick={() => update(i, { outcome: "rejected" })}>
+                        <button className={buttonClass} onClick={() => preview(i, turn.proposal!)}>
+                          {previewing === i && api.draft ? "Stop preview" : "Preview"}
+                        </button>
+                        <button
+                          className={buttonClass}
+                          onClick={() => {
+                            stopPreview();
+                            update(i, { outcome: "rejected" });
+                          }}
+                        >
                           Reject
                         </button>
                       </div>

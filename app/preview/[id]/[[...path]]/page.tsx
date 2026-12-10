@@ -4,7 +4,7 @@ import { connection } from "next/server";
 import { notFound } from "next/navigation";
 import { FONT_STACKS, matchRoute } from "@/lib/core/routes";
 import { getEntry, listEntries } from "@/lib/data/entries";
-import { getProject, projectDb, projectExists } from "@/lib/server/store";
+import { getDraft, getProject, projectDb, projectExists } from "@/lib/server/store";
 import { Navbar } from "@/lib/sections/Navbar";
 import { Hero } from "@/lib/sections/Hero";
 import { Features } from "@/lib/sections/Features";
@@ -18,10 +18,11 @@ import { PreviewBridge } from "./PreviewBridge";
 export default async function PreviewPage({ params, searchParams }: PageProps<"/preview/[id]/[[...path]]">) {
   await connection();
   const { id, path = [] } = await params;
-  const { edit } = await searchParams;
+  const { edit, draft } = await searchParams;
   if (!/^[a-z][a-z0-9-]{1,40}$/.test(id) || !projectExists(id)) notFound();
 
-  const doc = getProject(id);
+  // ?draft=... shows the AI proposal saved by /api/projects/[id]/draft, without applying it.
+  const doc = (draft && getDraft(id)) || getProject(id);
   const match = matchRoute(doc.pages, "/" + path.join("/"));
   const db = projectDb(id);
   const collection = (cid: unknown) => doc.collections.find((c) => c.id === cid) ?? null;

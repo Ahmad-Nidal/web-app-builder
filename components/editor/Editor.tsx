@@ -60,6 +60,9 @@ export function Editor({ id }: { id: string }) {
           <button className={buttonClass} onClick={api.undo} disabled={history.length < 2} title={history[0] ? `Undo: ${history[0].summary}` : undefined}>
             ↶ Undo
           </button>
+          <button className={buttonClass} onClick={api.redo} disabled={!api.state.redo} title="Redo the last undone change">
+            ↷ Redo
+          </button>
           <a href={`/preview/${project.id}`} target="_blank" className={buttonClass}>
             Open preview
           </a>
@@ -105,7 +108,7 @@ export function Editor({ id }: { id: string }) {
         </main>
         {aiMounted && (
           <div className={aiOpen ? "contents" : "hidden"}>
-            <AiPanel api={api} onClose={() => setAiOpen(false)} />
+            <AiPanel api={api} onClose={() => setAiOpen(false)} onShowPreview={() => setTab("Pages")} />
           </div>
         )}
       </div>

@@ -5,7 +5,18 @@ import { useEffect, useState } from "react";
 const WIDTHS = { Desktop: "100%", Tablet: "768px", Mobile: "390px" } as const;
 
 /** Live preview in an iframe, at desktop, tablet or mobile width. Clicking a section selects it. */
-export function Preview({ src, version, onSelect }: { src: string; version: number; onSelect?: (sectionId: string) => void }) {
+export function Preview({
+  src,
+  version,
+  onSelect,
+  banner,
+}: {
+  src: string;
+  version: number;
+  onSelect?: (sectionId: string) => void;
+  /** Shown above the preview, e.g. while showing an AI proposal that is not applied yet. */
+  banner?: React.ReactNode;
+}) {
   const [width, setWidth] = useState<keyof typeof WIDTHS>("Desktop");
 
   useEffect(() => {
@@ -30,6 +41,7 @@ export function Preview({ src, version, onSelect }: { src: string; version: numb
           </button>
         ))}
       </div>
+      {banner}
       <div className="flex flex-1 justify-center overflow-auto rounded-lg bg-slate-200 p-2">
         <iframe
           key={`${src}-${version}`}

@@ -119,7 +119,22 @@ export function PagesTab({ api }: { api: ProjectApi }) {
         </div>
       </aside>
 
-      <Preview src={`/preview/${doc.id}${previewPath}?edit=1`} version={api.version} onSelect={setSectionId} />
+      {api.draft ? (
+        <Preview
+          src={`/preview/${doc.id}${previewPath}?draft=${api.draft}`}
+          version={api.version}
+          banner={
+            <div role="status" className="mb-2 flex items-center gap-2 rounded-md bg-amber-100 px-3 py-1.5 text-sm text-amber-900">
+              <span className="flex-1">Previewing the AI proposal. It is not applied yet; links work, so you can open new pages.</span>
+              <button className="rounded border border-amber-300 bg-white px-2 py-0.5 text-xs" onClick={() => api.setDraft(null)}>
+                Stop preview
+              </button>
+            </div>
+          }
+        />
+      ) : (
+        <Preview src={`/preview/${doc.id}${previewPath}?edit=1`} version={api.version} onSelect={setSectionId} />
+      )}
 
       <aside className="overflow-y-auto rounded-lg border border-slate-200 bg-white p-4">
         {section && def ? (
