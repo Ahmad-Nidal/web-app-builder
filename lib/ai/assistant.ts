@@ -10,8 +10,10 @@ import { applyOps, describeOp, opSchema, type OpInput } from "@/lib/core/ops";
 import { FIELD_TYPES, type ProjectDoc } from "@/lib/core/schema";
 import { SECTION_DEFS, type SettingDef } from "@/lib/sections/catalog";
 
-// const MODEL = "claude-opus-5-5";
-const MODEL = "claude-sonnet-5-5"; // TODO get the model from the env var
+// Model: set ANTHROPIC_MODEL in .env.local (for example "claude-opus-5-5" for the most
+// capable model); Claude Sonnet 5.5 is the default because it is faster and cheaper.
+export const DEFAULT_MODEL = "claude-sonnet-5-5";
+const MODEL = process.env.ANTHROPIC_MODEL?.trim() || DEFAULT_MODEL;
 const OP_NAMES = opSchema.options.map((o) => o.shape.op.value) as [string, ...string[]];
 
 // Structured output: each operation's fields are sent as a JSON string because

@@ -22,6 +22,8 @@ Projects are stored in `workspace/` (one folder per project).
 
 The builder works fully without AI. To enable the assistant (Anthropic Claude), either sign in with
 `ant auth login`, or create `.env.local` with `ANTHROPIC_API_KEY=...`, then restart the builder.
+The model is Claude Sonnet 5.5 by default; set `ANTHROPIC_MODEL` in `.env.local` to use another one,
+for example `ANTHROPIC_MODEL=claude-opus-5-5` for the most capable model.
 
 ## What it does
 
