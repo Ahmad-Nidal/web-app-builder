@@ -1,3 +1,6 @@
+// Routing helpers shared by the builder's preview: matching a URL to a page
+// (including detail pages such as /products/[id]) and the font stacks for the theme.
+// Pure TypeScript: no React or Next.js here.
 import type { Page } from "./schema";
 
 /** Finds the page for a URL path. Supports a final "[id]" segment, e.g. "/products/[id]". */
