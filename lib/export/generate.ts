@@ -218,6 +218,7 @@ const nextConfig: NextConfig = {
 export default nextConfig;
 `,
     ".gitignore": "node_modules/\n.next/\nnext-env.d.ts\n*.tsbuildinfo\n.env\ndata/\n",
+    ".env.example": "# Copy this file to .env and choose your own admin password.\nADMIN_PASSWORD=change-me\n",
     "app/globals.css": `@import "tailwindcss";\n`,
     "lib/auth.ts": `${HEADER}// Owner sign-in for the admin panel. The password is ADMIN_PASSWORD in .env.
 import { createHash } from "node:crypto";
@@ -409,7 +410,8 @@ npm install
 npm run dev      # http://localhost:3000
 \`\`\`
 
-- **Admin panel:** \`/admin\`, password in \`.env\` (\`ADMIN_PASSWORD\`).
+- **Admin panel:** \`/admin\`, password in \`.env\` (\`ADMIN_PASSWORD\`). A downloaded ZIP has no \`.env\`:
+  copy \`.env.example\` to \`.env\` and choose a password first.
 - **Data:** \`data/app.db\` (SQLite). Back it up; the builder never overwrites it.
 
 ## Structure

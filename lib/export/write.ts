@@ -3,6 +3,7 @@
 // - the app's data (data/app.db) and secrets (.env) are created once and never replaced;
 // - .builder/manifest.json records a fingerprint of every builder-owned file,
 //   which is how changes are detected (round-trip Level 2).
+import { zipSync } from "fflate";
 import fs from "node:fs";
 import path from "node:path";
 import { createHash, randomBytes } from "node:crypto";
@@ -135,4 +136,27 @@ export function detectChanges(id: string): { exportedAt: string; changes: FileCh
   }
   for (const rel of walk(dir)) if (!(rel in manifest.files)) changes.push({ path: rel, status: "added" });
   return { exportedAt: manifest.exportedAt, changes, password: readPassword(dir) };
+}
+
+// Never in a download: installed packages, build output, and the secret admin password.
+const NOT_ZIPPED = new Set(["node_modules", ".next", ".env", "next-env.d.ts"]);
+
+/**
+ * Exports the project, then packs the export folder into one ZIP file the owner can hand
+ * to a developer. The data (data/app.db) is included; .env is not (.env.example explains it).
+ */
+export function exportZip(id: string): Uint8Array {
+  exportProject(id);
+  const dir = exportDir(id);
+  const files: Record<string, Uint8Array> = {};
+  const add = (base: string) => {
+    for (const d of fs.readdirSync(path.join(dir, base), { withFileTypes: true })) {
+      const rel = base ? `${base}/${d.name}` : d.name;
+      if (NOT_ZIPPED.has(rel) || d.name.endsWith(".tsbuildinfo")) continue;
+      if (d.isDirectory()) add(rel);
+      else files[`${id}/${rel}`] = fs.readFileSync(path.join(dir, rel));
+    }
+  };
+  add("");
+  return zipSync(files, { level: 6 });
 }

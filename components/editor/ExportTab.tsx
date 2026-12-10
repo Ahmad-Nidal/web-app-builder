@@ -93,6 +93,16 @@ export function ExportTab({ api }: { api: ProjectApi }) {
           <button className={primaryButtonClass} onClick={doExport} disabled={busy}>
             {busy ? "Exporting…" : status ? "Export again" : "Export app"}
           </button>
+          {/* Exports first, so the ZIP always matches the builder. Status refreshes after the download starts. */}
+          <a
+            href={`/api/projects/${id}/export/zip`}
+            download
+            onClick={() => setTimeout(load, 2000)}
+            className={buttonClass}
+            title="One file to send to a developer. It has the code and data, but not the admin password (.env)."
+          >
+            ⬇ Download ZIP
+          </a>
           {status && <span className="text-xs text-slate-500">Last export: {new Date(status.exportedAt).toLocaleString()}</span>}
         </div>
         {info && status && (
