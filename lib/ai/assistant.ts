@@ -65,6 +65,8 @@ ${SECTION_DEFS.map((d) => `- ${d.type}: ${d.description} Settings: ${d.settings.
 - Add the new page to Navbar links when that helps visitors find it.
 - Write real, useful text for the user's business, in the app's language.
 - Give every image a description (imageAlt).
+- Collections that collect people's details through a Form (bookings, sign-ups, messages) get publicSubmit true and publicRead false, so visitors cannot read each other's details.
+- Nothing changes until the user presses Apply, so describe your changes as proposed ("I suggest", "this will add"), never as already done.
 - Write your reply in the language the user writes in.
 - "This page" or "here" means the page the user is looking at, which the latest message names.
 - Follow the owner's instructions for this project when they are given, unless they conflict with these rules.

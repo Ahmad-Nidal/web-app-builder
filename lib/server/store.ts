@@ -87,7 +87,7 @@ function section(type: string, settings: Record<string, unknown> = {}) {
 }
 
 export function createProject(name: string, extra: { description?: string; aiInstructions?: string } = {}): ProjectDoc {
-  const id = newId(name || "project");
+  const id = newId(/[a-z0-9]/i.test(name) ? name : "project");
   const doc: ProjectDoc = {
     formatVersion: 1,
     id,

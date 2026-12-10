@@ -94,3 +94,24 @@ describe("entries", () => {
     expect(r.errors).toHaveLength(3);
   });
 });
+
+describe("fixes from the simulated user test", () => {
+  it("gives Arabic field labels unique keys", () => {
+    const r = applyOps(baseDoc(), [
+      { op: "addCollection", collection: { name: "الرحلات", fields: [{ label: "الاسم", type: "text" }, { label: "التاريخ", type: "date" }, { label: "المكان", type: "text" }] } },
+    ]);
+    expect(r.ok).toBe(true);
+    expect(r.doc.collections[0].fields.map((f) => f.key)).toEqual(["field", "field2", "field3"]);
+  });
+
+  it("copies the existing navigation bar into a new page", () => {
+    const first = applyOps(baseDoc(), [{ op: "addSection", pageId: "home-aaaa", section: { type: "Navbar", settings: { brand: "Club", links: [{ label: "Hikes", href: "/hikes" }] } } }]);
+    const r = applyOps(first.doc, [{ op: "addPage", page: { title: "About", route: "/about", sections: [{ type: "Navbar" }] } }]);
+    expect(r.doc.pages[1].sections[0].settings).toMatchObject({ brand: "Club", links: [{ label: "Hikes", href: "/hikes" }] });
+  });
+
+  it("names a site's first navigation bar after the project", () => {
+    const r = applyOps(baseDoc(), [{ op: "addSection", pageId: "home-aaaa", section: { type: "Navbar" } }]);
+    expect(r.doc.pages[0].sections[0].settings.brand).toBe("Demo");
+  });
+});

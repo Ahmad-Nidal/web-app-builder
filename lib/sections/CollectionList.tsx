@@ -6,15 +6,17 @@ export interface CollectionListProps {
   textField?: string;
   imageField?: string;
   detailPath?: string;
+  /** Site language, for the fixed "nothing here yet" text. */
+  lang?: string;
 }
 
-export function CollectionList({ id, heading = "", items, titleField = "", textField = "", imageField = "", detailPath = "" }: CollectionListProps) {
+export function CollectionList({ id, heading = "", items, titleField = "", textField = "", imageField = "", detailPath = "", lang = "en" }: CollectionListProps) {
   return (
     <section data-node={id} className="px-6 py-16">
       <div className="mx-auto max-w-5xl">
         {heading && <h2 className="mb-10 text-center text-3xl font-bold">{heading}</h2>}
         {items.length === 0 ? (
-          <p className="text-center opacity-60">Nothing here yet.</p>
+          <p className="text-center opacity-60">{lang.startsWith("ar") ? "لا يوجد شيء هنا بعد." : "Nothing here yet."}</p>
         ) : (
           <ul className="grid gap-6 sm:grid-cols-2 lg:grid-cols-3">
             {items.map((item) => {

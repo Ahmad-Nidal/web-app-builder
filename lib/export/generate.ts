@@ -4,6 +4,7 @@
 // admin panel) are listed in COPIED_FILES and added by lib/export/write.ts.
 import type { Page, ProjectDoc, Section } from "@/lib/core/schema";
 import { FONT_STACKS } from "@/lib/core/routes";
+import { detailFields } from "@/lib/sections/catalog";
 
 /** Builder source files that are copied into every export without changes. */
 export const COPIED_FILES = [
@@ -44,6 +45,7 @@ function sectionJsx(section: Section, doc: ProjectDoc, usesId: boolean): { jsx: 
   switch (section.type) {
     case "CollectionList":
       plain("heading", "titleField", "textField", "imageField", "detailPath");
+      if (doc.lang !== "en") props.push(attr("lang", doc.lang));
       if (col?.publicRead) {
         imports.add("listEntries");
         props.push(`items={listEntries(db(), ${JSON.stringify(col.id)}, ${Number(s.limit) || 12})}`);
@@ -51,6 +53,8 @@ function sectionJsx(section: Section, doc: ProjectDoc, usesId: boolean): { jsx: 
       break;
     case "CollectionItem":
       plain("titleField", "textField", "imageField", "backHref");
+      if (doc.lang !== "en") props.push(attr("lang", doc.lang));
+      if (detailFields(col, s).length) props.push(attr("details", detailFields(col, s)));
       if (col?.publicRead && usesId) {
         imports.add("getEntry");
         props.push(`item={getEntry(db(), ${JSON.stringify(col.id)}, id)}`);

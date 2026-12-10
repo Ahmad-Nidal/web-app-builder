@@ -86,11 +86,25 @@ function move<T>(list: T[], from: number, to: number) {
 }
 
 function toFields(fields: z.infer<typeof fieldInput>[], existing: Collection["fields"] = []) {
+  const used = new Set<string>();
+  // Keys must be unique. Labels in Arabic or another non-Latin script all become "field",
+  // so a number is added: field, field2, field3...
+  const unique = (base: string) => {
+    let key = base;
+    for (let n = 2; used.has(key); n++) key = `${base}${n}`;
+    used.add(key);
+    return key;
+  };
+  for (const f of fields) {
+    const match = f.id ? existing.find((e) => e.id === f.id) : undefined;
+    if (match) used.add(match.key);
+    else if (f.key) used.add(f.key);
+  }
   return fields.map((f) => {
     const match = (f.id && existing.find((e) => e.id === f.id)) || undefined;
     return {
       id: match?.id ?? f.id ?? newId("field"),
-      key: match?.key ?? f.key ?? fieldKey(f.label),
+      key: match?.key ?? f.key ?? unique(fieldKey(f.label)),
       label: f.label,
       type: f.type,
       required: f.required ?? false,
@@ -99,13 +113,21 @@ function toFields(fields: z.infer<typeof fieldInput>[], existing: Collection["fi
   });
 }
 
-function sectionFrom(input: z.infer<typeof sectionInput>) {
+function sectionFrom(input: z.infer<typeof sectionInput>, doc: ProjectDoc) {
   const def = getSectionDef(input.type)!;
   return {
     id: input.id ?? newId(input.type),
     type: input.type,
-    settings: { ...structuredClone(def.defaults), ...(input.settings ?? {}) },
+    settings: { ...structuredClone(def.defaults), ...smartDefaults(input.type, doc), ...(input.settings ?? {}) },
   };
+}
+
+/** Defaults taken from the project, so a new navigation bar matches the others. */
+function smartDefaults(type: string, doc: ProjectDoc): Record<string, unknown> {
+  if (type !== "Navbar") return {};
+  const existing = doc.pages.flatMap((p) => p.sections).find((s) => s.type === "Navbar");
+  if (existing) return structuredClone({ brand: existing.settings.brand, links: existing.settings.links });
+  return { brand: doc.name };
 }
 
 function applyOne(doc: ProjectDoc, op: Op): string | null {
@@ -128,7 +150,7 @@ function applyOne(doc: ProjectDoc, op: Op): string | null {
         id: op.page.id ?? newId(op.page.title),
         title: op.page.title,
         route: op.page.route,
-        sections: (op.page.sections ?? []).map(sectionFrom),
+        sections: (op.page.sections ?? []).map((s) => sectionFrom(s, doc)),
       };
       doc.pages.splice(op.index ?? doc.pages.length, 0, newPage);
       return null;
@@ -145,7 +167,7 @@ function applyOne(doc: ProjectDoc, op: Op): string | null {
       move(doc.pages, doc.pages.indexOf(page!), op.index);
       return null;
     case "addSection":
-      page!.sections.splice(op.index ?? page!.sections.length, 0, sectionFrom(op.section));
+      page!.sections.splice(op.index ?? page!.sections.length, 0, sectionFrom(op.section, doc));
       return null;
     case "updateSection": {
       const section = page!.sections.find((s) => s.id === op.sectionId);
@@ -246,7 +268,7 @@ export function validateDoc(doc: ProjectDoc): { errors: string[]; warnings: stri
     checkId(col.id);
     const keys = new Set<string>();
     for (const f of col.fields) {
-      if (keys.has(f.key)) errors.push(`${col.name}: two fields use the key "${f.key}"`);
+      if (keys.has(f.key)) errors.push(`${col.name}: two fields have the same internal name "${f.key}". Give the fields different names.`);
       keys.add(f.key);
       if (f.type === "choice" && !(f.options && f.options.length)) warnings.push(`${col.name} › ${f.label}: add choices`);
     }

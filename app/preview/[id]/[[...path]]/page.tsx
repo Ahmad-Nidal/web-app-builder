@@ -10,6 +10,7 @@ import { Hero } from "@/lib/sections/Hero";
 import { Features } from "@/lib/sections/Features";
 import { CollectionList } from "@/lib/sections/CollectionList";
 import { CollectionItem } from "@/lib/sections/CollectionItem";
+import { detailFields } from "@/lib/sections/catalog";
 import { Form } from "@/lib/sections/Form";
 import { Footer } from "@/lib/sections/Footer";
 import { PreviewBridge } from "./PreviewBridge";
@@ -59,6 +60,7 @@ export default async function PreviewPage({ params, searchParams }: PageProps<"/
                   key={section.id}
                   id={section.id}
                   {...s}
+                  lang={doc.lang}
                   items={col && col.publicRead ? listEntries(db, col.id, s.limit || 12) : []}
                 />
               );
@@ -68,6 +70,8 @@ export default async function PreviewPage({ params, searchParams }: PageProps<"/
                   key={section.id}
                   id={section.id}
                   {...s}
+                  lang={doc.lang}
+                  details={detailFields(col, s)}
                   item={col && col.publicRead && match.params.id ? getEntry(db, col.id, match.params.id) : null}
                 />
               );

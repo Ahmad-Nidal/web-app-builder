@@ -78,7 +78,7 @@ function CollectionEditor({
   onRemoved: () => void;
 }) {
   const [name, setName] = useState(collection?.name ?? "");
-  const [publicRead, setPublicRead] = useState(collection?.publicRead ?? true);
+  const [publicRead, setPublicRead] = useState(collection?.publicRead ?? false); // private by default: data can hold phone numbers
   const [publicSubmit, setPublicSubmit] = useState(collection?.publicSubmit ?? false);
   const [fields, setFields] = useState<DraftField[]>(
     collection?.fields.map((f) => ({ id: f.id, label: f.label, type: f.type, required: f.required, options: (f.options ?? []).join(", ") })) ?? [

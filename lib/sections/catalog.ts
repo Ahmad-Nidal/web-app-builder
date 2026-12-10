@@ -3,6 +3,7 @@
 // so what users see, what AI knows about and what gets exported cannot drift.
 // Pure TypeScript: no React here.
 import { z } from "zod";
+import type { Collection } from "@/lib/core/schema";
 
 export type SettingType =
   | "text"
@@ -211,4 +212,11 @@ function settingSchema(def: SettingDef): z.ZodType {
 /** Zod schema for a section's settings, built from its contract. Unknown keys are rejected. */
 export function settingsSchema(def: SectionDef) {
   return z.object(Object.fromEntries(def.settings.map((s) => [s.key, settingSchema(s).optional()]))).strict();
+}
+
+/** Fields a details section lists under its title and text: every field not already shown, except images. */
+export function detailFields(collection: Collection | null | undefined, settings: Record<string, unknown>): { key: string; label: string }[] {
+  if (!collection) return [];
+  const shown = new Set([settings.titleField, settings.textField, settings.imageField]);
+  return collection.fields.filter((f) => !shown.has(f.key) && f.type !== "image").map((f) => ({ key: f.key, label: f.label }));
 }
