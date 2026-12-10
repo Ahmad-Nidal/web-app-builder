@@ -43,7 +43,18 @@ function toHistory(turns: Turn[]) {
 }
 
 /** Side chat: stays open next to any editor tab and remembers the conversation. */
-export function AiPanel({ api, onClose, onShowPreview }: { api: ProjectApi; onClose: () => void; onShowPreview: () => void }) {
+export function AiPanel({
+  api,
+  firstRequest,
+  onClose,
+  onShowPreview,
+}: {
+  api: ProjectApi;
+  /** Sent automatically once, for example "build a first version" from the new-project form. */
+  firstRequest?: string;
+  onClose: () => void;
+  onShowPreview: () => void;
+}) {
   const doc = api.state!.project;
   const [text, setText] = useState("");
   const [turns, setTurns] = useState<Turn[]>([]);
@@ -60,6 +71,17 @@ export function AiPanel({ api, onClose, onShowPreview }: { api: ProjectApi; onCl
   useEffect(() => {
     input.current?.focus();
   }, []);
+
+  // Send the first request once (the ref guards against React running effects twice in development),
+  // then drop ?build=1 from the address so a reload does not ask again.
+  const firstSent = useRef(false);
+  useEffect(() => {
+    if (!firstRequest || firstSent.current) return;
+    firstSent.current = true;
+    window.history.replaceState(null, "", window.location.pathname);
+    void send(firstRequest);
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- runs once on open
+  }, [firstRequest]);
 
   function stopPreview() {
     setPreviewing(null);
@@ -96,7 +118,7 @@ export function AiPanel({ api, onClose, onShowPreview }: { api: ProjectApi; onCl
       const response = await fetch(`/api/projects/${doc.id}/ai`, {
         method: "POST",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ request, history: toHistory(earlier) }),
+        body: JSON.stringify({ request, history: toHistory(earlier), pageId: api.pageId ?? doc.pages[0].id }),
       });
       const data = await response.json();
       if (!response.ok) update(index, { error: (data.errors ?? ["The AI request failed"]).join(", ") });
@@ -152,7 +174,7 @@ export function AiPanel({ api, onClose, onShowPreview }: { api: ProjectApi; onCl
         {turns.map((turn, i) => (
           <div key={i} className="flex flex-col gap-2">
             <p className="max-w-[90%] self-end whitespace-pre-wrap rounded-lg bg-blue-600 px-3 py-2 text-sm text-white">{turn.request}</p>
-            {!turn.proposal && !turn.error && <p className="text-sm text-slate-500">Thinking… (about 10–20 seconds)</p>}
+            {!turn.proposal && !turn.error && <p className="text-sm text-slate-500">Thinking… (usually 10–40 seconds)</p>}
             {turn.error && (
               <p role="alert" className="rounded-lg bg-red-50 px-3 py-2 text-sm text-red-800">
                 {turn.error}

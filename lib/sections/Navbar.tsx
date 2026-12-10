@@ -8,6 +8,8 @@ export function Navbar({ id, brand = "", links = [] }: NavbarProps) {
   return (
     <header data-node={id} className="border-b border-black/10">
       <nav aria-label="Main" className="mx-auto flex max-w-5xl flex-wrap items-center justify-between gap-4 px-6 py-4">
+        {/* A plain link on purpose: this section also renders inside the builder preview and the exported app. */}
+        {/* eslint-disable-next-line @next/next/no-html-link-for-pages */}
         <a href="/" className="text-lg font-bold" style={{ color: "var(--c-primary)" }}>
           {brand}
         </a>

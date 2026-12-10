@@ -22,7 +22,14 @@ const sectionInput = z.object({
 });
 
 export const opSchema = z.discriminatedUnion("op", [
-  z.object({ op: z.literal("setProject"), name: z.string().min(1).optional(), dir: z.enum(["ltr", "rtl"]).optional(), lang: z.string().optional() }),
+  z.object({
+    op: z.literal("setProject"),
+    name: z.string().min(1).optional(),
+    dir: z.enum(["ltr", "rtl"]).optional(),
+    lang: z.string().optional(),
+    description: z.string().max(2000).optional(),
+    aiInstructions: z.string().max(4000).optional(),
+  }),
   z.object({ op: z.literal("setTheme"), theme: themeSchema.partial() }),
   z.object({
     op: z.literal("addPage"),
@@ -110,6 +117,8 @@ function applyOne(doc: ProjectDoc, op: Op): string | null {
       if (op.name !== undefined) doc.name = op.name;
       if (op.dir !== undefined) doc.dir = op.dir;
       if (op.lang !== undefined) doc.lang = op.lang;
+      if (op.description !== undefined) doc.description = op.description || undefined;
+      if (op.aiInstructions !== undefined) doc.aiInstructions = op.aiInstructions || undefined;
       return null;
     case "setTheme":
       doc.theme = { ...doc.theme, ...op.theme };

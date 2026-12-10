@@ -63,6 +63,10 @@ export const projectSchema = z.object({
   formatVersion: z.literal(1),
   id: idSchema,
   name: z.string().min(1).max(80),
+  /** What the app is for, in the owner's words. Optional; the AI reads it. */
+  description: z.string().max(2000).optional(),
+  /** Standing instructions for the AI assistant on this project. Only the owner sets them. */
+  aiInstructions: z.string().max(4000).optional(),
   lang: z.string().min(2).max(10),
   dir: z.enum(["ltr", "rtl"]),
   theme: themeSchema,

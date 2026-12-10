@@ -40,8 +40,14 @@ export function ExportTab({ api }: { api: ProjectApi }) {
   }, [id]);
 
   useEffect(() => {
-    load();
-  }, [load]);
+    let live = true;
+    fetch(`/api/projects/${id}/export`)
+      .then((r) => (r.ok ? r.json() : null))
+      .then((data) => live && data && setInfo(data));
+    return () => {
+      live = false;
+    };
+  }, [id]);
 
   // Poll while the site is installing or starting.
   const runStatus = info?.run?.status;

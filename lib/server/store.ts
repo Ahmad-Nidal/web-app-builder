@@ -86,12 +86,14 @@ function section(type: string, settings: Record<string, unknown> = {}) {
   return { id: newId(type), type, settings: { ...structuredClone(getSectionDef(type)!.defaults), ...settings } };
 }
 
-export function createProject(name: string): ProjectDoc {
+export function createProject(name: string, extra: { description?: string; aiInstructions?: string } = {}): ProjectDoc {
   const id = newId(name || "project");
   const doc: ProjectDoc = {
     formatVersion: 1,
     id,
     name: name || "My project",
+    ...(extra.description ? { description: extra.description } : {}),
+    ...(extra.aiInstructions ? { aiInstructions: extra.aiInstructions } : {}),
     lang: "en",
     dir: "ltr",
     theme: { ...DEFAULT_THEME },

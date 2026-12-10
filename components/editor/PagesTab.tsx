@@ -9,12 +9,11 @@ import { buttonClass, Field, iconButtonClass, inputClass, PanelTitle, primaryBut
 
 export function PagesTab({ api }: { api: ProjectApi }) {
   const doc = api.state!.project;
-  const [pageId, setPageId] = useState(doc.pages[0].id);
   const [sectionId, setSectionId] = useState<string | null>(null);
   const [newType, setNewType] = useState("Hero");
   const [newPage, setNewPage] = useState({ title: "", route: "" });
 
-  const page = doc.pages.find((p) => p.id === pageId) ?? doc.pages[0];
+  const page = doc.pages.find((p) => p.id === api.pageId) ?? doc.pages[0];
   const section = page.sections.find((s) => s.id === sectionId) ?? null;
   const def = section ? getSectionDef(section.type) : undefined;
   const previewPath = page.route === "/" ? "" : page.route.replace("/[id]", "/sample");
@@ -44,7 +43,7 @@ export function PagesTab({ api }: { api: ProjectApi }) {
                 <button
                   className="flex-1 text-start text-sm"
                   onClick={() => {
-                    setPageId(p.id);
+                    api.setPageId(p.id);
                     setSectionId(null);
                   }}
                 >

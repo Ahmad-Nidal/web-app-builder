@@ -30,6 +30,8 @@ export function useProject(id: string) {
   const [syncKey, setSyncKey] = useState(0);
   // Key of an AI proposal saved as a draft and shown in the preview, or null.
   const [draft, setDraft] = useState<string | null>(null);
+  // The page open in the Pages tab. Shared so the AI knows what "this page" means.
+  const [pageId, setPageId] = useState<string | null>(null);
 
   useEffect(() => {
     fetch(`/api/projects/${id}`)
@@ -84,7 +86,7 @@ export function useProject(id: string) {
 
   const refreshPreview = useCallback(() => setVersion((v) => v + 1), []);
 
-  return { state, errors, setErrors, version, syncKey, saving, apply, undo, redo, draft, setDraft, refreshPreview };
+  return { state, errors, setErrors, version, syncKey, saving, apply, undo, redo, draft, setDraft, pageId, setPageId, refreshPreview };
 }
 
 export type ProjectApi = ReturnType<typeof useProject>;

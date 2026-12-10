@@ -20,8 +20,14 @@ export function CollectionAdmin({ apiBase, collection }: { apiBase: string; coll
   }, [url]);
 
   useEffect(() => {
-    load();
-  }, [load]);
+    let live = true;
+    fetch(url)
+      .then((r) => r.json())
+      .then((data) => live && setEntries(data.entries ?? []));
+    return () => {
+      live = false;
+    };
+  }, [url]);
 
   async function save(event: React.FormEvent<HTMLFormElement>) {
     event.preventDefault();

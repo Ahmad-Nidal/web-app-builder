@@ -7,13 +7,20 @@ import { Field, inputClass, PanelTitle, primaryButtonClass } from "./ui";
 
 export function ThemeTab({ api }: { api: ProjectApi }) {
   const doc = api.state!.project;
-  const [form, setForm] = useState({ name: doc.name, dir: doc.dir, lang: doc.lang, ...doc.theme });
+  const [form, setForm] = useState({
+    name: doc.name,
+    description: doc.description ?? "",
+    aiInstructions: doc.aiInstructions ?? "",
+    dir: doc.dir,
+    lang: doc.lang,
+    ...doc.theme,
+  });
 
   function save(event: React.FormEvent) {
     event.preventDefault();
-    const { name, dir, lang, ...theme } = form;
+    const { name, description, aiInstructions, dir, lang, ...theme } = form;
     api.apply("Update theme and project settings", [
-      { op: "setProject", name, dir, lang },
+      { op: "setProject", name, description, aiInstructions, dir, lang },
       { op: "setTheme", theme },
     ]);
   }
@@ -33,6 +40,12 @@ export function ThemeTab({ api }: { api: ProjectApi }) {
         <PanelTitle>Project</PanelTitle>
         <Field label="Project name" htmlFor="project-name">
           <input id="project-name" className={inputClass} value={form.name} onChange={(e) => setForm({ ...form, name: e.target.value })} />
+        </Field>
+        <Field label="Description (optional)" htmlFor="project-description" help="What the app is for. The AI reads it.">
+          <textarea id="project-description" rows={3} className={inputClass} value={form.description} onChange={(e) => setForm({ ...form, description: e.target.value })} />
+        </Field>
+        <Field label="Instructions for the AI (optional)" htmlFor="project-ai" help="Rules the AI assistant always follows in this project. Only you can change them.">
+          <textarea id="project-ai" rows={3} className={inputClass} value={form.aiInstructions} onChange={(e) => setForm({ ...form, aiInstructions: e.target.value })} />
         </Field>
         <Field label="Text direction" htmlFor="project-dir" help="Choose right to left for Arabic and other RTL languages.">
           <select id="project-dir" className={inputClass} value={form.dir} onChange={(e) => setForm({ ...form, dir: e.target.value as "ltr" | "rtl" })}>
@@ -58,7 +71,7 @@ export function ThemeTab({ api }: { api: ProjectApi }) {
         <Field label={`Corner roundness: ${form.radius}px`} htmlFor="theme-radius">
           <input id="theme-radius" type="range" min={0} max={24} value={form.radius} onChange={(e) => setForm({ ...form, radius: Number(e.target.value) })} />
         </Field>
-        <button className={primaryButtonClass}>Save theme</button>
+        <button className={primaryButtonClass}>Save settings</button>
       </form>
       <Preview src={`/preview/${doc.id}`} version={api.version} />
     </div>

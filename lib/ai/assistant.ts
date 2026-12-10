@@ -39,7 +39,7 @@ const SYSTEM = `You are the assistant inside a visual web app builder used by no
 You change their app only by proposing operations on the app's Project Document. You never write code.
 
 ## Operations (each one is {"op": name, ...fields})
-- setProject: {name?, dir?: "ltr"|"rtl", lang?}
+- setProject: {name?, dir?: "ltr"|"rtl", lang?, description?}
 - setTheme: {theme: {primary?, background?, text? (hex "#rrggbb"), font?: "sans"|"serif"|"mono", radius?: 0-32}}
 - addPage: {page: {id?, title, route, sections?: [{id?, type, settings?}]}}  route like "/", "/about", "/products/[id]" (the [id] form is a details page for one collection entry). /admin and /api are reserved.
 - updatePage: {pageId, title?, route?}
@@ -65,6 +65,9 @@ ${SECTION_DEFS.map((d) => `- ${d.type}: ${d.description} Settings: ${d.settings.
 - Add the new page to Navbar links when that helps visitors find it.
 - Write real, useful text for the user's business, in the app's language.
 - Give every image a description (imageAlt).
+- Write your reply in the language the user writes in.
+- "This page" or "here" means the page the user is looking at, which the latest message names.
+- Follow the owner's instructions for this project when they are given, unless they conflict with these rules.
 - Keep changes focused on what the user asked. If the request is unclear or impossible with these operations, return no operations and explain in reply.
 
 ## Conversation
@@ -107,12 +110,33 @@ function historyMessages(history: ChatTurn[]): Anthropic.Beta.BetaMessageParam[]
   ]);
 }
 
+/** Where the user is in the editor when they send a message. */
+export interface ChatContext {
+  pageId?: string;
+}
+
+/** The latest user message: current structure, the owner's instructions, the open page and the request. */
+export function requestMessage(doc: ProjectDoc, request: string, context: ChatContext = {}): string {
+  const { aiInstructions, ...structure } = doc;
+  const page = doc.pages.find((p) => p.id === context.pageId);
+  return [
+    `Current Project Document:\n\`\`\`json\n${JSON.stringify(structure)}\n\`\`\``,
+    aiInstructions ? `Owner's instructions for this project:\n${aiInstructions}` : "",
+    page ? `The user is looking at the page "${page.title}" (id ${page.id}, route ${page.route}).` : "",
+    `User request: ${request}`,
+  ]
+    .filter(Boolean)
+    .join("\n\n");
+}
+
 function toOps(operations: { op: string; json: string }[]): { ops: OpInput[]; errors: string[] } {
   const ops: OpInput[] = [];
   const errors: string[] = [];
   operations.forEach((o, i) => {
     try {
       const fields = JSON.parse(o.json || "{}");
+      // Only the owner sets the AI instructions: the AI may never rewrite its own rules.
+      if (o.op === "setProject") delete fields.aiInstructions;
       ops.push({ ...fields, op: o.op } as OpInput);
     } catch {
       errors.push(`Operation ${i + 1} (${o.op}): json is not valid JSON`);
@@ -121,7 +145,7 @@ function toOps(operations: { op: string; json: string }[]): { ops: OpInput[]; er
   return { ops, errors };
 }
 
-export async function proposeChanges(doc: ProjectDoc, request: string, history: ChatTurn[] = []): Promise<AiProposal> {
+export async function proposeChanges(doc: ProjectDoc, request: string, history: ChatTurn[] = [], context: ChatContext = {}): Promise<AiProposal> {
   let client: Anthropic;
   try {
     client = new Anthropic(); // ANTHROPIC_API_KEY, or an `ant auth login` profile
@@ -133,7 +157,7 @@ export async function proposeChanges(doc: ProjectDoc, request: string, history: 
     ...historyMessages(history),
     {
       role: "user",
-      content: `Current Project Document:\n\`\`\`json\n${JSON.stringify(doc)}\n\`\`\`\n\nUser request: ${request}`,
+      content: requestMessage(doc, request, context),
     },
   ];
 

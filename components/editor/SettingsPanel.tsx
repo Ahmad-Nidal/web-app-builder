@@ -23,11 +23,6 @@ export function SettingsPanel({
   const timer = useRef<ReturnType<typeof setTimeout> | null>(null);
   const pending = useRef<Settings | null>(null);
 
-  useEffect(() => {
-    setSettings(section.settings);
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [section.id]);
-
   useEffect(
     () => () => {
       if (timer.current) clearTimeout(timer.current);
