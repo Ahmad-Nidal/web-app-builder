@@ -5,17 +5,24 @@ import { useProject } from "./useProject";
 import { PagesTab } from "./PagesTab";
 import { ThemeTab } from "./ThemeTab";
 import { DataTab } from "./DataTab";
-import { AiTab } from "./AiTab";
+import { AiPanel } from "./AiPanel";
 import { ExportTab } from "./ExportTab";
 import { buttonClass } from "./ui";
 
-const TABS = ["Pages", "Data", "Theme", "AI assistant", "Export"] as const;
+const TABS = ["Pages", "Data", "Theme", "Export"] as const;
 type Tab = (typeof TABS)[number];
 
 export function Editor({ id }: { id: string }) {
   const api = useProject(id);
   const [tab, setTab] = useState<Tab>("Pages");
   const [showWarnings, setShowWarnings] = useState(false);
+  // The AI chat is opened once and then only hidden, so the conversation survives tab switches.
+  const [aiOpen, setAiOpen] = useState(false);
+  const [aiMounted, setAiMounted] = useState(false);
+  const toggleAi = () => {
+    setAiMounted(true);
+    setAiOpen(!aiOpen);
+  };
 
   if (!api.state) {
     return <p className="p-10 text-center text-slate-500">{api.errors.length ? api.errors.join(", ") : "Loading…"}</p>;
@@ -56,6 +63,13 @@ export function Editor({ id }: { id: string }) {
           <a href={`/preview/${project.id}`} target="_blank" className={buttonClass}>
             Open preview
           </a>
+          <button
+            onClick={toggleAi}
+            aria-expanded={aiOpen}
+            className={aiOpen ? "rounded-md bg-violet-700 px-3 py-1.5 text-sm font-semibold text-white" : "rounded-md bg-violet-600 px-3 py-1.5 text-sm font-semibold text-white hover:bg-violet-700"}
+          >
+            ✦ AI assistant
+          </button>
         </div>
       </header>
 
@@ -82,13 +96,19 @@ export function Editor({ id }: { id: string }) {
         </div>
       )}
 
-      <main className="min-h-0 flex-1">
-        {tab === "Pages" && <PagesTab api={api} />}
-        {tab === "Data" && <DataTab api={api} />}
-        {tab === "Theme" && <ThemeTab api={api} />}
-        {tab === "AI assistant" && <AiTab api={api} />}
-        {tab === "Export" && <ExportTab api={api} />}
-      </main>
+      <div className="flex min-h-0 flex-1">
+        <main className="min-h-0 min-w-0 flex-1">
+          {tab === "Pages" && <PagesTab api={api} />}
+          {tab === "Data" && <DataTab api={api} />}
+          {tab === "Theme" && <ThemeTab key={api.syncKey} api={api} />}
+          {tab === "Export" && <ExportTab api={api} />}
+        </main>
+        {aiMounted && (
+          <div className={aiOpen ? "contents" : "hidden"}>
+            <AiPanel api={api} onClose={() => setAiOpen(false)} />
+          </div>
+        )}
+      </div>
     </div>
   );
 }

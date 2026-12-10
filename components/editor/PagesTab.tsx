@@ -124,14 +124,14 @@ export function PagesTab({ api }: { api: ProjectApi }) {
       <aside className="overflow-y-auto rounded-lg border border-slate-200 bg-white p-4">
         {section && def ? (
           <SettingsPanel
-            key={section.id}
+            key={`${section.id}:${api.syncKey}`}
             section={section}
             def={def}
             doc={doc}
             onSave={(settings) => api.apply(`Edit ${def.label}`, [{ op: "updateSection", pageId: page.id, sectionId: section.id, settings }])}
           />
         ) : (
-          <PageSettings key={page.id} api={api} pageId={page.id} />
+          <PageSettings key={`${page.id}:${api.syncKey}`} api={api} pageId={page.id} />
         )}
       </aside>
     </div>

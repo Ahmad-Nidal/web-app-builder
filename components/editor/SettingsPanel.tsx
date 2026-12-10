@@ -37,14 +37,16 @@ export function SettingsPanel({
     [section.id],
   );
 
+  // Only the fields the user edited are saved (updateSection merges them), so a
+  // change made meanwhile by the AI or Undo to other fields is never overwritten.
   function change(key: string, value: unknown) {
-    const next = { ...settings, [key]: value };
-    setSettings(next);
-    pending.current = next;
+    setSettings({ ...settings, [key]: value });
+    pending.current = { ...pending.current, [key]: value };
     if (timer.current) clearTimeout(timer.current);
     timer.current = setTimeout(() => {
+      const edited = pending.current;
       pending.current = null;
-      onSave(next);
+      if (edited) onSave(edited);
     }, 600);
   }
 

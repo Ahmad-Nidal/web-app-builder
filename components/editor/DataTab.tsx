@@ -50,7 +50,7 @@ export function DataTab({ api }: { api: ProjectApi }) {
 
       <section className="flex flex-col gap-4 overflow-y-auto rounded-lg border border-slate-200 bg-white p-4">
         <CollectionEditor
-          key={collection?.id ?? "new"}
+          key={`${collection?.id ?? "new"}:${api.syncKey}`}
           api={api}
           collection={collection}
           onCreated={(id) => setSelected(id)}

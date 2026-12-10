@@ -23,6 +23,9 @@ export function useProject(id: string) {
   const [errors, setErrors] = useState<string[]>([]);
   const [version, setVersion] = useState(0);
   const [saving, setSaving] = useState(false);
+  // Changes when the document is changed by something other than the open form
+  // (AI or Undo). Forms use it as part of their key so they reload fresh values.
+  const [syncKey, setSyncKey] = useState(0);
 
   useEffect(() => {
     fetch(`/api/projects/${id}`)
@@ -51,6 +54,7 @@ export function useProject(id: string) {
         }
         setErrors([]);
         accept(data);
+        if (source !== "user") setSyncKey((k) => k + 1);
         return true;
       } finally {
         setSaving(false);
@@ -65,12 +69,13 @@ export function useProject(id: string) {
     if (response.ok) {
       setErrors([]);
       accept(data);
+      setSyncKey((k) => k + 1);
     } else setErrors(data.errors ?? ["Nothing to undo"]);
   }, [id, accept]);
 
   const refreshPreview = useCallback(() => setVersion((v) => v + 1), []);
 
-  return { state, errors, setErrors, version, saving, apply, undo, refreshPreview };
+  return { state, errors, setErrors, version, syncKey, saving, apply, undo, refreshPreview };
 }
 
 export type ProjectApi = ReturnType<typeof useProject>;

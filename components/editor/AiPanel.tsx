@@ -2,7 +2,6 @@
 
 import { useState } from "react";
 import type { OpInput } from "@/lib/core/ops";
-import { Preview } from "./Preview";
 import type { ProjectApi } from "./useProject";
 import { buttonClass, inputClass, PanelTitle, primaryButtonClass } from "./ui";
 
@@ -28,7 +27,8 @@ const SUGGESTIONS = [
   "Rewrite the home page text for a family bakery in Amman",
 ];
 
-export function AiTab({ api }: { api: ProjectApi }) {
+/** Side chat: stays open next to any editor tab. */
+export function AiPanel({ api, onClose }: { api: ProjectApi; onClose: () => void }) {
   const doc = api.state!.project;
   const [text, setText] = useState("");
   const [turns, setTurns] = useState<Turn[]>([]);
@@ -65,9 +65,16 @@ export function AiTab({ api }: { api: ProjectApi }) {
   }
 
   return (
-    <div className="grid h-full grid-cols-[420px_1fr] gap-3 overflow-hidden p-3">
-      <aside className="flex min-h-0 flex-col rounded-lg border border-slate-200 bg-white p-4">
-        <PanelTitle>AI assistant</PanelTitle>
+    <aside aria-label="AI assistant" className="flex h-full min-h-0 w-[360px] shrink-0 flex-col border-s border-slate-200 bg-white p-4">
+        <PanelTitle
+          action={
+            <button onClick={onClose} className={buttonClass} aria-label="Close AI assistant">
+              ✕
+            </button>
+          }
+        >
+          AI assistant
+        </PanelTitle>
         <p className="mb-3 text-xs text-slate-500">
           Describe what you want. The AI proposes changes using the same tools as the editor; nothing changes until you press Apply, and
           Undo works as usual. It sees your app&apos;s structure, not the entries in your data.
@@ -156,9 +163,6 @@ export function AiTab({ api }: { api: ProjectApi }) {
             {busy ? "Working…" : pending ? "Apply or reject the proposal first" : "Ask AI"}
           </button>
         </form>
-      </aside>
-
-      <Preview src={`/preview/${doc.id}`} version={api.version} />
-    </div>
+    </aside>
   );
 }
