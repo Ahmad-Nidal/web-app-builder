@@ -60,6 +60,9 @@ export function exportProject(id: string): ExportResult {
 
   const manifest: Manifest = { exportedAt: new Date().toISOString(), projectId: id, files: {} };
   const result: ExportResult = { dir, written: [], unchanged: 0, preserved: [], removed: [], password: "" };
+  // The builder's newer version of each file a developer changed, for merging by hand.
+  const pending = path.join(dir, ".builder", "pending");
+  fs.rmSync(pending, { recursive: true, force: true });
 
   for (const [rel, content] of Object.entries(files)) {
     const target = path.join(dir, rel);
@@ -69,7 +72,11 @@ export function exportProject(id: string): ExportResult {
     // Changed by someone else since we wrote it (or created by them): keep their version.
     if (exists && current !== base) {
       manifest.files[rel] = base ?? current!;
-      if (current !== hash(content)) result.preserved.push(rel);
+      if (current !== hash(content)) {
+        result.preserved.push(rel);
+        fs.mkdirSync(path.dirname(path.join(pending, rel)), { recursive: true });
+        fs.writeFileSync(path.join(pending, rel), content);
+      }
       continue;
     }
     manifest.files[rel] = hash(content);

@@ -110,14 +110,22 @@ export function ExportTab({ api }: { api: ProjectApi }) {
             <dt className="text-slate-500">Folder</dt>
             <dd className="break-all font-mono text-xs">{info.dir}</dd>
             <dt className="text-slate-500">Admin password</dt>
-            <dd className="font-mono text-xs">{status.password}</dd>
+            <dd className="font-mono text-xs">
+              <Secret value={status.password} />
+            </dd>
           </dl>
         )}
         {result && (
           <p role="status" className="mt-3 rounded-md bg-green-50 p-3 text-sm text-green-800">
-            Export done: {result.written.length} files written, {result.unchanged} unchanged
-            {result.removed.length > 0 && `, ${result.removed.length} removed`}
-            {result.preserved.length > 0 && `, ${result.preserved.length} developer changes kept`}.
+            Export done: {result.written.length} file{result.written.length === 1 ? "" : "s"} written, {result.unchanged} unchanged
+            {result.removed.length > 0 && `, ${result.removed.length} removed`}.
+            {result.preserved.length > 0 && (
+              <span className="mt-1 block">
+                Kept the developer&apos;s version of {result.preserved.join(", ")}. Your newer builder changes to{" "}
+                {result.preserved.length === 1 ? "this file are" : "these files are"} saved in <code>.builder/pending/</code> for the
+                developer to merge.
+              </span>
+            )}
           </p>
         )}
       </section>
@@ -192,5 +200,18 @@ export function ExportTab({ api }: { api: ProjectApi }) {
         </section>
       )}
     </div>
+  );
+}
+
+/** Shows a secret only when asked, so it is not visible on screen shares or recordings by default. */
+function Secret({ value }: { value: string }) {
+  const [shown, setShown] = useState(false);
+  return (
+    <>
+      {shown ? value : "••••••••••"}{" "}
+      <button type="button" onClick={() => setShown(!shown)} className="ms-2 font-sans text-blue-700 hover:underline">
+        {shown ? "Hide" : "Show"}
+      </button>
+    </>
   );
 }

@@ -411,7 +411,7 @@ There is no dependency on the builder: you can run, change and host it like any 
 
 \`\`\`bash
 npm install
-npm run dev      # http://localhost:3000
+npm run dev      # http://localhost:3000 (if the builder already uses 3000: npm run dev -- -p 3200)
 \`\`\`
 
 - **Admin panel:** \`/admin\`, password in \`.env\` (\`ADMIN_PASSWORD\`). A downloaded ZIP has no \`.env\`:
@@ -446,6 +446,14 @@ Rules:
 - Keep the \`data-node\` attribute on section roots: it is the stable ID that links code to the builder.
 - Do not edit \`data/app.db\` structure by hand; use \`lib/data/entries.ts\`.
 - \`.builder/\` is metadata only. Deleting it leaves a normal app but disables change detection.
+
+## Merging the owner's changes
+
+If the owner changes a page in the builder after you edited that page's file, the export keeps your file and
+writes the builder's new version to \`.builder/pending/<same path>\`. Compare the two, for example
+\`git diff --no-index app/page.tsx .builder/pending/app/page.tsx\`, and copy what you want into your file.
+Sections have the same \`id\` in both, so they are easy to match. The pending folder is replaced on every export.
+Pages the builder renames or deletes never remove a file you changed.
 `,
   };
 }
