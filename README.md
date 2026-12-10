@@ -1,36 +1,48 @@
-This is a [Next.js](https://nextjs.org) project bootstrapped with [`create-next-app`](https://nextjs.org/docs/app/api-reference/cli/create-next-app).
+# Web App Builder
 
-## Getting Started
+An open-source, AI-assisted builder for data-driven web apps, made for non-technical users.
+Build pages and data visually, optionally let an AI assistant make changes for you, and export a
+clean, self-contained Next.js app that a developer can extend **without losing work**.
 
-First, run the development server:
+TM471 Final Year Project, Arab Open University. Author: Ahmad Nidal.
+
+## Run
+
+Requires Node.js 20 or later.
 
 ```bash
-npm run dev
-# or
-yarn dev
-# or
-pnpm dev
-# or
-bun dev
+npm install
+npm run dev        # builder at http://localhost:3000
+npm test           # unit tests
 ```
 
-Open [http://localhost:3000](http://localhost:3000) with your browser to see the result.
+Projects are stored in `workspace/` (one folder per project).
 
-You can start editing the page by modifying `app/page.tsx`. The page auto-updates as you edit the file.
+### AI assistant (optional)
 
-This project uses [`next/font`](https://nextjs.org/docs/app/building-your-application/optimizing/fonts) to automatically optimize and load [Geist](https://vercel.com/font), a new font family for Vercel.
+The builder works fully without AI. To enable the assistant (Anthropic Claude), either sign in with
+`ant auth login`, or create `.env.local` with `ANTHROPIC_API_KEY=...`, then restart the builder.
 
-## Learn More
+## What it does
 
-To learn more about Next.js, take a look at the following resources:
+- **Pages and sections:** add pages and configure 7 sections (Navbar, Hero, Features, Collection list,
+  Collection item, Form, Footer) through settings panels, with a live preview at three widths.
+- **Data:** collections with typed fields, an entry manager, list and details pages, and visitor forms,
+  controlled by "visitors can view" and "visitors can submit" switches.
+- **AI assistant:** turns a plain-language request into a list of proposed changes. Changes are
+  validated like manual edits and applied only when you press Apply; Undo works as usual.
+- **Export:** writes a standard Next.js app with an SQLite database and a password-protected admin
+  panel. **Run full site** installs and starts it locally on port 3100.
+- **No lock-in:** files a developer changes after export are detected and never overwritten.
 
-- [Next.js Documentation](https://nextjs.org/docs) - learn about Next.js features and API.
-- [Learn Next.js](https://nextjs.org/learn) - an interactive Next.js tutorial.
+## Structure
 
-You can check out [the Next.js GitHub repository](https://github.com/vercel/next.js) - your feedback and contributions are welcome!
-
-## Deploy on Vercel
-
-The easiest way to deploy your Next.js app is to use the [Vercel Platform](https://vercel.com/new?utm_medium=default-template&filter=next.js&utm_source=create-next-app&utm_campaign=create-next-app-readme) from the creators of Next.js.
-
-Check out our [Next.js deployment documentation](https://nextjs.org/docs/app/building-your-application/deploying) for more details.
+| Path | Contents |
+|---|---|
+| `lib/core/` | Project Document schema, change-set operations and validation |
+| `lib/sections/` | Section components and their contracts |
+| `lib/data/`, `lib/admin/` | SQLite data access and the entry manager (also copied into exports) |
+| `lib/export/` | Code generator, no-loss file writer, Run full site |
+| `lib/ai/` | AI assistant |
+| `app/`, `components/` | Builder UI, API routes and preview |
+| `tests/` | Unit tests |
