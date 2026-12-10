@@ -62,7 +62,10 @@ ${SECTION_DEFS.map((d) => `- ${d.type}: ${d.description} Settings: ${d.settings.
 - Add the new page to Navbar links when that helps visitors find it.
 - Write real, useful text for the user's business, in the app's language.
 - Give every image a description (imageAlt).
-- Keep changes focused on what the user asked. If the request is unclear or impossible with these operations, return no operations and explain in reply.`;
+- Keep changes focused on what the user asked. If the request is unclear or impossible with these operations, return no operations and explain in reply.
+
+## Conversation
+Earlier turns are a chat with the same user, so follow-ups like "make it shorter" refer to them. Each earlier answer says whether the user applied or rejected it. The Project Document in the latest message is always the current state: rejected or pending proposals are not in it.`;
 
 export interface AiProposal {
   reply: string;
@@ -73,6 +76,33 @@ export interface AiProposal {
 }
 
 export class AiSetupError extends Error {}
+
+/** One earlier turn of the chat, as the editor reports it. */
+export interface ChatTurn {
+  request: string;
+  reply: string;
+  changes: string[];
+  outcome: "applied" | "rejected" | "pending" | "none";
+}
+
+const OUTCOME_TEXT = {
+  applied: "The user applied these changes.",
+  rejected: "The user rejected these changes; they are not in the document.",
+  pending: "The user has not applied these changes; they are not in the document.",
+  none: "",
+};
+
+function historyMessages(history: ChatTurn[]): Anthropic.Beta.BetaMessageParam[] {
+  return history.flatMap((turn) => [
+    { role: "user" as const, content: turn.request },
+    {
+      role: "assistant" as const,
+      content: [turn.reply, turn.changes.length ? `Proposed changes:\n- ${turn.changes.join("\n- ")}` : "", OUTCOME_TEXT[turn.outcome]]
+        .filter(Boolean)
+        .join("\n\n"),
+    },
+  ]);
+}
 
 function toOps(operations: { op: string; json: string }[]): { ops: OpInput[]; errors: string[] } {
   const ops: OpInput[] = [];
@@ -88,7 +118,7 @@ function toOps(operations: { op: string; json: string }[]): { ops: OpInput[]; er
   return { ops, errors };
 }
 
-export async function proposeChanges(doc: ProjectDoc, request: string): Promise<AiProposal> {
+export async function proposeChanges(doc: ProjectDoc, request: string, history: ChatTurn[] = []): Promise<AiProposal> {
   let client: Anthropic;
   try {
     client = new Anthropic(); // ANTHROPIC_API_KEY, or an `ant auth login` profile
@@ -97,6 +127,7 @@ export async function proposeChanges(doc: ProjectDoc, request: string): Promise<
   }
 
   const messages: Anthropic.Beta.BetaMessageParam[] = [
+    ...historyMessages(history),
     {
       role: "user",
       content: `Current Project Document:\n\`\`\`json\n${JSON.stringify(doc)}\n\`\`\`\n\nUser request: ${request}`,
