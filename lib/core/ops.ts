@@ -277,15 +277,28 @@ export function applyOps(doc: ProjectDoc, ops: OpInput[]): ApplyResult {
 }
 
 /** Plain-language description of an operation, used in the AI review list. */
+const THEME_LABELS: Record<string, string> = { primary: "main color", background: "background", text: "text color", font: "font", radius: "corner roundness" };
+
+/** Plain-language description of one operation, using the same labels as the editor (shown to non-technical users). */
 export function describeOp(op: OpInput, doc: ProjectDoc): string {
   const pageName = (id: string) => doc.pages.find((p) => p.id === id)?.title ?? id;
+  const typeLabel = (type: string) => getSectionDef(type)?.label ?? type;
+  const sectionOf = (pageId: string, sectionId: string) => doc.pages.find((p) => p.id === pageId)?.sections.find((x) => x.id === sectionId);
+  const sectionName = (pageId: string, sectionId: string) => {
+    const section = sectionOf(pageId, sectionId);
+    return section ? typeLabel(section.type).toLowerCase() : "a section";
+  };
+  const settingLabels = (pageId: string, sectionId: string, keys: string[]) => {
+    const def = getSectionDef(sectionOf(pageId, sectionId)?.type ?? "");
+    return keys.map((k) => (def?.settings.find((d) => d.key === k)?.label ?? k).toLowerCase()).join(", ");
+  };
   switch (op.op) {
     case "setProject":
       return `Update project settings${op.name ? ` (name: ${op.name})` : ""}${op.dir ? ` (direction: ${op.dir})` : ""}`;
     case "setTheme":
-      return `Change theme: ${Object.keys(op.theme).join(", ")}`;
+      return `Change the design: ${Object.keys(op.theme).map((k) => THEME_LABELS[k] ?? k).join(", ")}`;
     case "addPage":
-      return `Add page "${op.page.title}" at ${op.page.route}${op.page.sections?.length ? ` with ${op.page.sections.map((s) => s.type).join(", ")}` : ""}`;
+      return `Add page "${op.page.title}" at ${op.page.route}${op.page.sections?.length ? ` with ${op.page.sections.map((s) => typeLabel(s.type).toLowerCase()).join(", ")}` : ""}`;
     case "updatePage":
       return `Update page "${pageName(op.pageId)}"`;
     case "removePage":
@@ -293,15 +306,15 @@ export function describeOp(op: OpInput, doc: ProjectDoc): string {
     case "movePage":
       return `Move page "${pageName(op.pageId)}"`;
     case "addSection":
-      return `Add ${op.section.type} section to "${pageName(op.pageId)}"`;
+      return `Add a ${typeLabel(op.section.type).toLowerCase()} to "${pageName(op.pageId)}"`;
     case "updateSection":
-      return `Edit a section on "${pageName(op.pageId)}": ${Object.keys(op.settings).join(", ")}`;
+      return `Change the ${sectionName(op.pageId, op.sectionId)} on "${pageName(op.pageId)}": ${settingLabels(op.pageId, op.sectionId, Object.keys(op.settings))}`;
     case "removeSection":
-      return `Remove a section from "${pageName(op.pageId)}"`;
+      return `Remove the ${sectionName(op.pageId, op.sectionId)} from "${pageName(op.pageId)}"`;
     case "moveSection":
-      return `Move a section on "${pageName(op.pageId)}"`;
+      return `Move the ${sectionName(op.pageId, op.sectionId)} on "${pageName(op.pageId)}"`;
     case "addCollection":
-      return `Create collection "${op.collection.name}" with fields ${op.collection.fields.map((f) => f.label).join(", ")}`;
+      return `Create collection "${op.collection.name}" in Data (fields: ${op.collection.fields.map((f) => f.label).join(", ")})`;
     case "updateCollection":
       return `Update collection "${doc.collections.find((c) => c.id === op.collectionId)?.name ?? op.collectionId}"`;
     case "removeCollection":

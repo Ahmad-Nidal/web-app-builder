@@ -46,3 +46,13 @@ describe("project description and AI instructions", () => {
     expect(cleared.doc.aiInstructions).toBeUndefined();
   });
 });
+
+describe("plain-language change list", () => {
+  it("uses the editor's labels, not internal setting names", async () => {
+    const { describeOp } = await import("@/lib/core/ops");
+    const withHero = applyOps(doc, [{ op: "addSection", pageId: "home-aaaa", section: { id: "hero-1", type: "Hero" } }]).doc;
+    const text = describeOp({ op: "updateSection", pageId: "home-aaaa", sectionId: "hero-1", settings: { heading: "Hi", buttonHref: "/book" } }, withHero);
+    expect(text).toBe('Change the hero on "Home": heading, button link');
+    expect(describeOp({ op: "setTheme", theme: { primary: "#000000" } }, doc)).toBe("Change the design: main color");
+  });
+});
