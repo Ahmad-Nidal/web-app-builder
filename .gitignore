@@ -43,3 +43,6 @@ next-env.d.ts
 # builder data
 /workspace/
 
+
+dev.log
+

@@ -1,0 +1,94 @@
+"use client";
+
+import { useState } from "react";
+import { useProject } from "./useProject";
+import { PagesTab } from "./PagesTab";
+import { ThemeTab } from "./ThemeTab";
+import { DataTab } from "./DataTab";
+import { AiTab } from "./AiTab";
+import { ExportTab } from "./ExportTab";
+import { buttonClass } from "./ui";
+
+const TABS = ["Pages", "Data", "Theme", "AI assistant", "Export"] as const;
+type Tab = (typeof TABS)[number];
+
+export function Editor({ id }: { id: string }) {
+  const api = useProject(id);
+  const [tab, setTab] = useState<Tab>("Pages");
+  const [showWarnings, setShowWarnings] = useState(false);
+
+  if (!api.state) {
+    return <p className="p-10 text-center text-slate-500">{api.errors.length ? api.errors.join(", ") : "Loading…"}</p>;
+  }
+  const { project, warnings, history } = api.state;
+
+  return (
+    <div className="flex h-screen flex-col">
+      <header className="flex items-center gap-4 border-b border-slate-200 bg-white px-4 py-2">
+        <a href="/" className="text-sm text-slate-500 hover:text-slate-900" aria-label="Back to projects">
+          ← Projects
+        </a>
+        <h1 className="font-semibold">{project.name}</h1>
+        <nav className="flex gap-1" aria-label="Editor sections">
+          {TABS.map((t) => (
+            <button
+              key={t}
+              onClick={() => setTab(t)}
+              aria-current={tab === t ? "page" : undefined}
+              className={`rounded-md px-3 py-1.5 text-sm ${tab === t ? "bg-slate-900 text-white" : "text-slate-600 hover:bg-slate-100"}`}
+            >
+              {t}
+            </button>
+          ))}
+        </nav>
+        <div className="ms-auto flex items-center gap-2">
+          <span className="text-xs text-slate-400" aria-live="polite">
+            {api.saving ? "Saving…" : "All changes saved"}
+          </span>
+          {warnings.length > 0 && (
+            <button onClick={() => setShowWarnings(!showWarnings)} className="rounded-md bg-amber-100 px-2.5 py-1 text-xs font-medium text-amber-900">
+              {warnings.length} suggestion{warnings.length === 1 ? "" : "s"}
+            </button>
+          )}
+          <button className={buttonClass} onClick={api.undo} disabled={history.length < 2} title={history[0] ? `Undo: ${history[0].summary}` : undefined}>
+            ↶ Undo
+          </button>
+          <a href={`/preview/${project.id}`} target="_blank" className={buttonClass}>
+            Open preview
+          </a>
+        </div>
+      </header>
+
+      {api.errors.length > 0 && (
+        <div role="alert" className="flex items-start gap-3 border-b border-red-200 bg-red-50 px-4 py-2 text-sm text-red-800">
+          <ul className="flex-1 list-disc ps-4">
+            {api.errors.map((e) => (
+              <li key={e}>{e}</li>
+            ))}
+          </ul>
+          <button onClick={() => api.setErrors([])} aria-label="Dismiss">
+            ✕
+          </button>
+        </div>
+      )}
+      {showWarnings && warnings.length > 0 && (
+        <div className="border-b border-amber-200 bg-amber-50 px-4 py-2 text-sm text-amber-900">
+          <p className="font-medium">Suggestions (these never block saving or export):</p>
+          <ul className="list-disc ps-5">
+            {warnings.map((w) => (
+              <li key={w}>{w}</li>
+            ))}
+          </ul>
+        </div>
+      )}
+
+      <main className="min-h-0 flex-1">
+        {tab === "Pages" && <PagesTab api={api} />}
+        {tab === "Data" && <DataTab api={api} />}
+        {tab === "Theme" && <ThemeTab api={api} />}
+        {tab === "AI assistant" && <AiTab api={api} />}
+        {tab === "Export" && <ExportTab api={api} />}
+      </main>
+    </div>
+  );
+}
