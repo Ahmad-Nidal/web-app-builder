@@ -141,7 +141,10 @@ export async function proposeChanges(doc: ProjectDoc, request: string): Promise<
         reply: proposal.reply,
         summary: proposal.summary || "AI change",
         ops,
-        descriptions: ops.map((op) => describeOp(op, doc)),
+        // Describe with pages from both versions, so pages created in this change show their titles.
+        descriptions: ops.map((op) =>
+          describeOp(op, { ...doc, pages: [...doc.pages, ...(check?.doc.pages ?? []).filter((p) => !doc.pages.some((q) => q.id === p.id))] }),
+        ),
         warnings: check?.warnings ?? [],
       };
     }
