@@ -61,7 +61,12 @@ export function Editor({ id, build = false }: { id: string; build?: boolean }) {
         <Link href="/" className="text-sm text-slate-500 hover:text-slate-900" aria-label="Back to projects">
           ← Projects
         </Link>
-        <h1 className="font-semibold">{project.name}</h1>
+        <h1 className="flex items-center gap-2 font-semibold">
+          <span aria-hidden className="grid h-7 w-7 place-items-center rounded-lg bg-gradient-to-br from-blue-600 to-violet-600 text-xs text-white">
+            ✦
+          </span>
+          {project.name}
+        </h1>
         <nav className="flex gap-1" aria-label="Editor sections">
           {TABS.map((t) => (
             <button

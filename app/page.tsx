@@ -45,12 +45,18 @@ export default function Dashboard() {
 
   return (
     <main className="mx-auto w-full max-w-4xl px-6 py-12">
+      <div aria-hidden className="pointer-events-none fixed inset-x-0 top-0 -z-10 h-72 bg-gradient-to-b from-blue-100/70 via-violet-50/40 to-transparent" />
       <header className="mb-10 flex flex-wrap items-end gap-4">
         <div className="flex-1">
-          <h1 className="text-3xl font-bold">Web App Builder</h1>
+          <h1 className="flex items-center gap-3 text-3xl font-bold">
+            <span aria-hidden className="grid h-10 w-10 place-items-center rounded-xl bg-gradient-to-br from-blue-600 to-violet-600 text-lg text-white shadow-md">
+              ✦
+            </span>
+            Web App Builder
+          </h1>
           <p className="mt-2 text-slate-600">Build data-driven web apps visually. Export clean code you own, any time.</p>
         </div>
-        <button onClick={() => setCreating(true)} className="rounded-lg bg-blue-600 px-5 py-2.5 font-semibold text-white hover:bg-blue-700">
+        <button onClick={() => setCreating(true)} className="rounded-lg bg-blue-600 px-5 py-2.5 font-semibold text-white shadow-md shadow-blue-600/25 transition hover:-translate-y-0.5 hover:bg-blue-700">
           + Create project
         </button>
       </header>
@@ -65,12 +71,17 @@ export default function Dashboard() {
       ) : (
         <ul className="grid gap-4 sm:grid-cols-2">
           {projects.map((p) => (
-            <li key={p.id} className="flex flex-col gap-3 rounded-xl border border-slate-200 bg-white p-5 shadow-sm">
-              <div>
+            <li key={p.id} className="flex flex-col gap-3 rounded-xl border border-slate-200 bg-white p-5 shadow-sm transition hover:-translate-y-0.5 hover:shadow-md">
+              <div className="flex items-start gap-3">
+                <span aria-hidden className={`grid h-10 w-10 shrink-0 place-items-center rounded-lg text-lg font-bold text-white ${avatarColor(p.id)}`}>
+                  {[...p.name.trim()][0]?.toUpperCase() ?? "?"}
+                </span>
+                <div className="min-w-0">
                 <h3 className="text-lg font-semibold">{p.name}</h3>
                 <p className="text-sm text-slate-500">
-                  {p.pages} page{p.pages === 1 ? "" : "s"} · {p.collections} collection{p.collections === 1 ? "" : "s"} · updated {new Date(p.updatedAt).toLocaleString()}
+                  {p.pages} page{p.pages === 1 ? "" : "s"} · {p.collections} collection{p.collections === 1 ? "" : "s"} · updated {new Date(p.updatedAt).toLocaleDateString()}
                 </p>
+                </div>
               </div>
               <div className="flex gap-2">
                 <a href={`/projects/${p.id}`} className="rounded-lg bg-blue-600 px-4 py-1.5 text-sm font-semibold text-white hover:bg-blue-700">
@@ -191,4 +202,13 @@ function NewProjectDialog({ onCancel, onCreate }: { onCancel: () => void; onCrea
       </form>
     </div>
   );
+}
+
+const AVATAR_COLORS = ["bg-blue-600", "bg-violet-600", "bg-emerald-600", "bg-amber-600", "bg-rose-600", "bg-cyan-600"];
+
+/** A stable colour per project, so cards are easy to tell apart at a glance. */
+function avatarColor(id: string) {
+  let n = 0;
+  for (const ch of id) n = (n * 31 + ch.charCodeAt(0)) >>> 0;
+  return AVATAR_COLORS[n % AVATAR_COLORS.length];
 }

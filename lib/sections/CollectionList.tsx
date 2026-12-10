@@ -33,7 +33,7 @@ export function CollectionList({ id, heading = "", items, titleField = "", textF
                 </>
               );
               return (
-                <li key={item.id} className="border border-black/10 p-5" style={{ borderRadius: "var(--radius)" }}>
+                <li key={item.id} className="border border-black/10 p-5 shadow-sm transition hover:-translate-y-1 hover:shadow-lg" style={{ borderRadius: "var(--radius)" }}>
                   {detailPath ? (
                     <a href={`${detailPath.replace(/\/$/, "")}/${item.id}`} className="block hover:opacity-80">
                       {card}
