@@ -48,3 +48,5 @@ for example `ANTHROPIC_MODEL=claude-opus-5-5` for the most capable model.
 | `lib/ai/` | AI assistant |
 | `app/`, `components/` | Builder UI, API routes and preview |
 | `tests/` | Unit tests |
+
+For architecture, data model, export, AI and API details, see [docs/TECHNICAL.md](docs/TECHNICAL.md).
